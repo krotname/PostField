@@ -37,7 +37,7 @@ export class GitHubJournal implements Journal {
     if (matches.length > 1) throw new Error('duplicate_delivery_journal');
     const issue = matches[0]; if (!issue) return null;
     this.number = issue.number;
-    const match = /```json\n([^]*?)\n```/u.exec(issue.body);
+    const match = /```json\r?\n([^]*?)\r?\n```/u.exec(issue.body);
     if (!match?.[1]) throw new Error('invalid_journal');
     return parseState(match[1]);
   }

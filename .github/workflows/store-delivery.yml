@@ -30,6 +30,7 @@ jobs:
     outputs:
       tag: ${{ steps.release.outputs.tag }}
       sha: ${{ steps.release.outputs.sha }}
+      delivery_sha: ${{ steps.release.outputs.delivery_sha }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -57,18 +58,25 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          ref: ${{ needs.prepare.outputs.sha }}
+          ref: ${{ needs.prepare.outputs.delivery_sha }}
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
           cache: npm
       - run: npm ci
+      # Validate the immutable ZIPs against their own source manifest, while running the
+      # separately CI-verified current delivery adapter (including recovery fixes).
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          path: release-source
+          persist-credentials: false
       - run: gh release download "$RELEASE_TAG" --dir artifacts --pattern 'postfield-*.zip' --pattern release-manifest.json
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
-      - run: npm run check:packages
+      - run: node release-source/scripts/verify-packages.mjs artifacts
       - run: node scripts/node-run.mjs "$RESUME"
         env:
           GH_TOKEN: ${{ github.token }}

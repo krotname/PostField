@@ -2,6 +2,7 @@ import { readFile, appendFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { deliver } from '../src/delivery/runner.js';
+import { deliveryOutcome } from '../src/delivery/outcome.js';
 import { GitHubJournal } from '../src/delivery/github-journal.js';
 import { ChromeStore, EdgeStore, MozillaStore, OperaStore } from '../src/delivery/stores.js';
 import type { StorePort } from '../src/delivery/ports.js';
@@ -32,12 +33,17 @@ const release = { version: manifest.version, sha: manifest.source_sha, digest: r
 const journal = new GitHubJournal(env('GITHUB_REPOSITORY'), env('GH_TOKEN'), env('RELEASE_TAG'), store);
 const resume = process.argv.includes('--resume');
 const prior = resume ? await journal.read() : null;
-if (resume && (!prior || ['requires_setup', 'not_started', 'published', 'rejected'].includes(prior.stage))) {
+if (resume && (!prior || ['requires_setup', 'not_started', 'rejected'].includes(prior.stage))) {
   console.log(`${store}: ${prior?.stage ?? 'not_started'}`);
 } else {
-  const result = await deliver(release, adapters[store]!(), journal, false, (reason) => console.log(`${store}: ${reason}`));
-  console.log(`${store}: ${result.stage}`);
-  if (env('GITHUB_STEP_SUMMARY')) await appendFile(env('GITHUB_STEP_SUMMARY'), `${store}: **${result.stage}** — [journal](https://github.com/${env('GITHUB_REPOSITORY')}/issues?q=${encodeURIComponent(`[delivery] ${env('RELEASE_TAG')} / ${store}`)})\n\n`);
-  // A scheduled readback that learns nothing new is not a new failure.
-  if (['requires_setup', 'needs_readback', 'rejected'].includes(result.stage) && !(resume && result.stage === prior?.stage)) process.exitCode = 1;
+  const diagnostics: string[] = [];
+  const result = await deliver(release, adapters[store]!(), journal, false, (reason) => {
+    diagnostics.push(reason);
+    console.log(`${store}: ${reason}`);
+  });
+  const outcome = deliveryOutcome(result.stage, diagnostics, resume, prior?.stage);
+  console.log(`${store}: ${outcome.summary}`);
+  if (env('GITHUB_STEP_SUMMARY')) await appendFile(env('GITHUB_STEP_SUMMARY'), `${store}: ${outcome.summary} — [journal](https://github.com/${env('GITHUB_REPOSITORY')}/issues?q=${encodeURIComponent(`[delivery] ${env('RELEASE_TAG')} / ${store}`)})\n\n`);
+  // An unchanged store stage does not hide a failed or skipped request in this attempt.
+  process.exitCode = outcome.exitCode;
 }

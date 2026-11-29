@@ -1,12 +1,14 @@
 # Выпуск и доставка
 
-GitHub-hosted CI проверяет код и собирает четыре ZIP и исходники. Workflow GitHub Release выпускает неизменяемые assets с аттестацией только из main с успешным CI на том же SHA. Стабильный релиз вызывает Store delivery напрямую: события, созданные GITHUB_TOKEN, могут не запустить второй workflow. Независимый release.published и ручной запуск также поддерживаются. Повторный запуск читает журнал и не создаёт дубли.
+GitHub-hosted CI проверяет код и собирает пять ZIP (Chrome, Edge, Firefox, Opera, Safari) и исходники. Workflow GitHub Release выпускает неизменяемые assets с аттестацией только из main с успешным CI на том же SHA. Стабильный релиз вызывает Store delivery напрямую: события, созданные GITHUB_TOKEN, могут не запустить второй workflow. Независимый release.published и ручной запуск также поддерживаются. Повторный запуск читает журнал и не создаёт дубли.
+
+Store delivery отдельно фиксирует два доверенных SHA с успешным CI main: исходники неизменяемого релиза и текущий код доставки. ZIP проверяются по исходному манифесту релиза; исправленные адаптеры и чтение журнала запускаются из закреплённого текущего SHA. Поэтому исправление пайплайна действует и на уже выпущенные версии, не меняя их архивы и контрольные суммы. Журнал принимает переносы строк LF и CRLF после редактирования в браузере.
 
 | Магазин | API | Первый продукт | Готовность адаптера |
 |---|---|---|---|
-| Chrome | CWS v2, OAuth refresh | Регистрация, затем новый item | OAuth refresh HTTP200; item отсутствует |
-| Edge | Update API 1.1, ApiKey | Новый InDraft product | Credentials настроены; первый release не выполнен |
-| Mozilla | AMO v5, короткий JWT | Новый listed addon и custom license | JWT HTTP200; карточка отсутствует |
+| Chrome | CWS v2, OAuth refresh | Существующий item PostField | Настроен; версия и policy status проверяются через fetchStatus |
+| Edge | Update API 1.1, ApiKey | Существующий продукт PostField | Настроен; submission и публичная версия проверяются отдельно |
+| Mozilla | AMO v5, короткий JWT | Существующий listed addon и custom license | Настроен; публикация — только listed/public точной версии |
 | Opera | HTTP кабинета | Новый package | Заблокирован до проверки контракта |
 
 Документация: [Chrome v2](https://developer.chrome.com/docs/webstore/api), [Edge API](https://learn.microsoft.com/en-us/microsoft-edge/extensions/update/api/using-addons-api), [AMO API](https://mozilla.github.io/addons-server/topics/api/addons.html), [Opera developer](https://dev.opera.com/extensions/). У Opera публичный opr.addons не является API публикации. Проверены маршруты официального клиента: `/api/file-upload/`, `/api/developer/packages/`, `/api/developer/package-versions/` и `submit_for_moderation/`, Accept `application/json; version=1.0`. OPTIONS подтверждает доступные методы. Новая HTTP-аутентификация и контракт ответов после загрузки ещё не проверены, поэтому OperaStore.ready() возвращает false. UI вместо API не запускается.
@@ -28,7 +30,13 @@ GitHub-hosted CI проверяет код и собирает четыре ZIP 
 
 Журнал — отдельная GitHub issue на магазин и tag, связанная с неизменяемыми version/SHA/digest. Перед POST сохраняется uploading/submitting. Потерянный ответ или сбой записи после POST переводит операцию в needs_readback: автоповтор запрещён. По расписанию needs_readback перепроверяется только чтением статуса магазина: доказанный pending_review/published/rejected записывается в журнал, иначе состояние не меняется. Полученный operation ID сохраняется; незавершённая проверка продолжается через API по расписанию 08:15/20:15 МСК. Создание следующей submission разрешено только после подтверждённой загрузки. Разные магазины работают независимо.
 
-pending_review означает ожидание решения. Chrome published проверяется по точной версии и 100% rollout; AMO — по listed версии со статусом public. У Edge успешный operation подтверждает только создание submission: до проверки публичной карточки сохраняется pending_review. Временная утрата credentials не сбрасывает uploaded/pending_review и не удаляет operation IDs. Официальный подписанный Firefox XPI и его постоянная установка ещё не подтверждены; GitHub ZIP его не заменяет. После одобрения магазинов требуется отдельный install/readback всех четырёх браузеров.
+pending_review означает ожидание решения. Chrome published проверяется по точной версии и 100% rollout; AMO — по listed версии со статусом public. У Edge успешный operation подтверждает только создание submission: до проверки публичной карточки сохраняется pending_review. Временная утрата credentials не сбрасывает uploaded/pending_review и не удаляет operation IDs. Подписанный Firefox XPI получают через Mozilla Add-ons после публикации соответствующей версии; GitHub ZIP его не заменяет. Проверка статуса магазина не заменяет отдельную проверку установки в браузере. Текущие состояния конкретных версий: [checkpoint](release/CHECKPOINT.md) и журналы доставки.
+
+Chrome поддерживает повторное чтение уже опубликованной версии по расписанию. `takenDown` переводит запись в rejected, `warned` — в needs_readback для проверки нарушения в кабинете; отсутствие нужной публичной версии тоже не считается успехом. После устранения предупреждения точная опубликованная версия может вернуться в published только по GET, без повторного upload или publish. Edge не использует эту проверку: его operation API не доказывает публичную доступность версии. В логи сбоев пишутся этап и разрешённый код ошибки (например, `store_http_400`); текст ответа, ключи и произвольные сообщения ошибок не выводятся.
+
+Сетевой сбой или отсутствие credentials для ожидаемой проверки сохраняют прежний этап журнала, но итог текущей попытки — exit 1 и `Check failed` в summary. Историческое published не выдаётся за успешную свежую проверку. Само ожидание модерации и неизменный needs_readback без нового сбоя запроса не создают ошибку расписания.
+
+`warned` в [CWS fetchStatus](https://developer.chrome.com/docs/webstore/api/reference/rest/v2/publishers.items/fetchStatus) означает предупреждение о нарушении правил. Это отдельный признак от диалога браузера о доверии улучшенного Безопасного просмотра; публикация нового ZIP не гарантирует исчезновение такого диалога.
 
 При needs_readback сопоставить конкретный package/version/operation в кабинете и API. Внести подтверждённый ID и этап в существующий журнал; не очищать журнал для обхода защиты. Отклонение исправлять новой версией, не заменять ZIP выпущенного релиза.
 
