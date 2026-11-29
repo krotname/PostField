@@ -14,4 +14,8 @@ if (release.draft || release.prerelease || !release.immutable) throw new Error('
 const sha = execFileSync('git', ['rev-parse', `${tag}^{commit}`], { encoding: 'utf8' }).trim();
 execFileSync('git', ['merge-base', '--is-ancestor', sha, 'origin/main']);
 requireGreenCI(repo, sha);
-if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `tag=${tag}\nsha=${sha}\n`);
+// Delivery fixes must also reach old immutable releases, without replacing their packages.
+const deliverySha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+execFileSync('git', ['merge-base', '--is-ancestor', deliverySha, 'origin/main']);
+requireGreenCI(repo, deliverySha);
+if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `tag=${tag}\nsha=${sha}\ndelivery_sha=${deliverySha}\n`);

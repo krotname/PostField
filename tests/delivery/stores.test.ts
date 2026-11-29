@@ -25,6 +25,22 @@ describe('store HTTP contracts', () => {
       .mockResolvedValueOnce(json({ publishedItemRevisionStatus: { state: 'PUBLISHED', distributionChannels: [{ crxVersion: '0.0.9', deployPercentage: 100 }] }, submittedItemRevisionStatus: { state: 'PENDING_REVIEW', distributionChannels: [{ crxVersion: '0.1.0' }] } }));
     expect(await new ChromeStore({ publisherId: 'p', itemId: 'i', clientId: 'c', clientSecret: 's', refreshToken: 'r' }, Buffer.from('zip'), '0.1.0', fetcher).status()).toBe('pending_review');
   });
+  it.each([
+    [{ takenDown: true }, 'rejected'],
+    [{ warned: true }, 'needs_readback'],
+    [{}, 'published'],
+  ] as const)('Chrome checks enforcement flags before accepting a published revision: %j', async (flags, expected) => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(json({ access_token: 'token' }))
+      .mockResolvedValueOnce(json({ publishedItemRevisionStatus: { state: 'PUBLISHED', distributionChannels: [{ crxVersion: '0.1.0', deployPercentage: 100 }] }, ...flags }));
+    const store = new ChromeStore({ publisherId: 'p', itemId: 'i', clientId: 'c', clientSecret: 's', refreshToken: 'r' }, Buffer.from('zip'), '0.1.0', fetcher);
+    expect(await store.status()).toBe(expected);
+    expect(store.supportsPublishedReadback).toBe(true);
+  });
+  it.each(['PUBLISHED_TO_TESTERS', 'STAGED'])('Chrome does not report %s as publicly published', async (revisionState) => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(json({ access_token: 'token' }))
+      .mockResolvedValueOnce(json({ publishedItemRevisionStatus: { state: revisionState, distributionChannels: [{ crxVersion: '0.1.0', deployPercentage: 100 }] } }));
+    expect(await new ChromeStore({ publisherId: 'p', itemId: 'i', clientId: 'c', clientSecret: 's', refreshToken: 'r' }, Buffer.from('zip'), '0.1.0', fetcher).status()).not.toBe('published');
+  });
   it('Edge uses v1.1 credentials and does not call accepted submission published', async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response(null, { status: 202, headers: { Location: 'operation' } }))
       .mockResolvedValueOnce(json({ status: 'Succeeded' }));

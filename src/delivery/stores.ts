@@ -4,6 +4,7 @@ import { id, object, request } from './http.js';
 
 interface ChromeConfig { publisherId: string; itemId: string; clientId: string; clientSecret: string; refreshToken: string }
 export class ChromeStore implements StorePort {
+  readonly supportsPublishedReadback = true;
   private token: string | null = null;
   constructor(private readonly config: ChromeConfig, private readonly bytes: Buffer, private readonly version: string, private readonly fetcher: typeof fetch = fetch) {}
   ready(): boolean { return Object.values(this.config).every(Boolean); }
@@ -42,6 +43,8 @@ export class ChromeStore implements StorePort {
   async status(): Promise<'pending_review' | 'published' | 'rejected' | 'needs_readback'> {
     const reply = await this.read();
     if (reply.takenDown === true) return 'rejected';
+    // A policy warning requires dashboard attention; it is not the browser's ESB trust prompt.
+    if (reply.warned === true) return 'needs_readback';
     for (const [key, published] of [['publishedItemRevisionStatus', true], ['submittedItemRevisionStatus', false]] as const) {
       const revision = reply[key] as { state?: string; distributionChannels?: { crxVersion?: string; deployPercentage?: number }[] } | undefined;
       if (!revision?.distributionChannels?.some((channel) => channel.crxVersion === this.version)) continue;
