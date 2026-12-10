@@ -172,6 +172,10 @@ RED избранных: [CI 39754122039](https://github.com/krotname/PostField/a
 
 18.11.2026, MacBook, Node.js 24.22.3. RED: новая проверка Safari упала из-за отсутствующей цели (`invalid target`). После добавления цели прошёл `npm run check`: 36 файлов, 333 теста, typecheck, boundaries, build и check:packages. Packager обнаружил неподдерживаемый `options_ui.open_in_tab`; новая проверка сначала упала с `expected true to be undefined`. Ключ исключён только из Safari: GREEN 11 тестов манифеста, повторные build/check:packages и Packager без предупреждений. Нативное приложение собрано Xcode 27.2, версии приложения и расширения 0.5.0, подпись ad hoc проверена через codesign. Браузерный смок фиксируется отдельно в [SAFARI.md](SAFARI.md).
 
+### Статический content script Safari
+
+10.12.2026, MacBook, Safari 27.2. RED: новый тест манифеста упал `expected undefined to deeply equal [ { matches: ['https://*/*', 'http://*/*'], js: ['content.js'], all_frames: true, run_at: 'document_idle' } ]` (1 failed, 11 passed), когда блок `content_scripts` удалён из цели `safari`. GREEN: 12/12 после возврата блока. Причина: Safari не запускает content script, зарегистрированный через `scripting.registerContentScripts`, при обычных загрузках страниц — приложение работало только после «Заполнить сейчас» в попапе. После пересборки, выдачи разрешения сайту и перезагрузки страницы кнопка «Заполнить сейчас» и подсказки индекса появляются без попапа.
+
 ## Firefox Android 0.5.0
 
 22.10.2026, ADLER-WHITE-W1, Node 26.3.0: RED новой проверки совместимости — gecko_android отсутствует (ERR_ASSERTION, actual undefined). Добавлена регрессия в tests/build/manifest.test.mjs. Мобильная панель сопоставления дополнительно проверяет resize видимой области, сенсорную отмену и удаление слушателей. GREEN: CI main b54e2a8ee12c1832e508a18d9af6295c0327e256, run 39844915705, success. Пройдены typecheck, boundaries, coverage tests, build, check:packages, npm audit high, addons-linter warnings-as-errors и Playwright e2e: https://github.com/krotname/PostField/actions/runs/39844915705 .
