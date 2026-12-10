@@ -11,6 +11,12 @@ describe('browser packaging', () => {
     expect(manifest.options_ui.page).toBe('options.html');
     expect(manifest.options_ui.open_in_tab).toBeUndefined();
   });
+  it('declares the Safari content script statically so page loads work without the popup', () => {
+    const manifest = manifestFor('safari', '0.5.2');
+    expect(manifest.content_scripts).toEqual([
+      { matches: ['https://*/*', 'http://*/*'], js: ['content.js'], all_frames: true, run_at: 'document_idle' },
+    ]);
+  });
   it('supports Android without changing the existing Firefox identity', () => {
     const manifest = manifestFor('firefox', '0.5.0');
     expect(manifest.browser_specific_settings.gecko.id).toBe('postfield@krot.name');
