@@ -9,6 +9,9 @@ export function manifestFor(browser, version) {
     icons: { 16: 'icons/16.png', 32: 'icons/32.png', 48: 'icons/48.png', 96: 'icons/96.png', 128: 'icons/128.png' },
     action: { default_popup: 'popup.html', default_title: 'PostField — почтовый индекс', default_icon: { 16: 'icons/16.png', 32: 'icons/32.png' } },
     options_ui: { page: 'options.html', ...(browser === 'safari' ? {} : { open_in_tab: true }) },
+    ...(browser === 'safari' ? {
+      content_scripts: [{ matches: ['https://*/*', 'http://*/*'], js: ['content.js'], all_frames: true, run_at: 'document_idle' }],
+    } : {}),
     content_security_policy: { extension_pages: "script-src 'self'; object-src 'none'; connect-src https://api.geoapify.com https://photon.komoot.io https://cleaner.dadata.ru" },
     ...(browser === 'firefox' ? {
       background: { scripts: ['background.js'] },
