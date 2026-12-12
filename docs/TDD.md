@@ -2,6 +2,12 @@
 
 Каждый цикл фиксирует наблюдаемое поведение, реальный red и целевой green. Это журнал разработки, а не замена тестов.
 
+## Описание расширения для App Store
+
+12-12-2026. altool отклонил загрузку PostField: описание в `extension/_locales/ru/messages.json` занимало 114 символов при лимите App Store в 112 (ошибка 90862 «description field must be present … 112 or fewer characters»). RED: новый `tests/build/messages.test.mjs` — 1 failed, 1 passed (`expected 114 to be less than or equal to 112`). GREEN: описание сокращено до 95 символов, целевой файл 2/2.
+
+Полный `npx vitest run` на Windows: 380 passed, 2 failed в `tests/delivery/prepare-delivery.test.mjs` — платформенная особенность самого теста (он собирает PATH через `:` и запускает фейковые `git`/`gh` по shebang `/usr/bin/env node`), поэтому на Windows подставляется настоящий git; в Linux CI этот файл зелёный.
+
 ## Восстановление доставки и проверка Chrome 0.5.2
 
 29-11-2026. Причина живого сбоя: [Store delivery 46198254430](https://github.com/krotname/PostField/actions/runs/46198254430), Edge job 141144331998, завершился `invalid_journal` до API магазина. [Журнал #43](https://github.com/krotname/PostField/issues/43) содержит CRLF после редактирования, а парсер принимал только LF. Job также checkout-ил SHA релиза 0.5.1, поэтому исправления readback из последующего main не применялись.
