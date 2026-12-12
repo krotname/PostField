@@ -41,3 +41,18 @@ Safari может отклонять автоматизированное вкл
 Safari не запускает content script, зарегистрированный через `scripting.registerContentScripts`, на обычных загрузках страниц: после выдачи согласия и разрешений страница оставалась без интерфейса, пока не нажать «Заполнить сейчас» в попапе. Поэтому для цели `safari` манифест объявляет `content_scripts` статически; `content.js` сам запрашивает `CONTEXT` и работает только при согласии и выданном разрешении. Остальные цели сохраняют динамическую регистрацию.
 
 Проверено 10.12.2026 на macOS 27.2.1, Safari 27.2: до исправления интерфейс появлялся только после нажатия «Заполнить сейчас» в попапе; после пересборки с статическим `content_scripts`, выдачи разрешения сайту и перезагрузки страницы кнопка «Заполнить сейчас» и подсказки индекса появляются сами.
+
+## Публикация в App Store
+
+Проверенный 12.12.2026 порядок для macOS-приложения с вложенным расширением Safari. Отдельного скрипта в репозитории нет: сборка выполняется на Mac с Xcode, ниже — последовательность, которая прошла загрузку в App Store Connect.
+
+1. Соберите проект из `dist/safari-native` с настройками App Store: `CODE_SIGN_STYLE=Manual`, `CODE_SIGN_IDENTITY=3rd Party Mac Developer Application`, профили `MAC_APP_STORE` для приложения и расширения, `INFOPLIST_KEY_LSApplicationCategoryType=public.app-category.utilities`.
+2. Экспортируйте пакет: `xcodebuild -exportArchive -exportOptionsPlist ExportOptions.plist`, где `method=app-store-connect`, `signingCertificate` = `3rd Party Mac Developer Application`, `installerSigningCertificate` = `3rd Party Mac Developer Installer` и `provisioningProfiles` содержит UUID профилей обоих идентификаторов. Ключ установщика должен лежать в доступной связке ключей, иначе экспорт падает с «No signing certificate "Mac Installer Distribution" found».
+3. Загрузите: `xcrun altool --upload-app -f PostField.pkg -t macos --apiKey <id> --apiIssuer <issuer>`.
+
+Ошибки валидации, которые уже встречались:
+
+- `90242` — в `Info.plist` нет `LSApplicationCategoryType`; исправляется ключом `INFOPLIST_KEY_LSApplicationCategoryType` (в этой сборке — `public.app-category.utilities`).
+- `90862` — описание расширения в `extension/_locales/<locale>/messages.json` длиннее 112 символов; лимит проверяет `tests/build/messages.test.mjs`.
+
+Версия продукта в App Store берётся из настроек проекта (`MARKETING_VERSION`), а не из `package.json`: при сборке архива без явного `MARKETING_VERSION` получается 1.0.0-версия проекта.
