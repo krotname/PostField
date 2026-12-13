@@ -37,6 +37,8 @@ jobs:
           ref: main
           fetch-depth: 0
           persist-credentials: false
+      - name: Require prepared Node.js
+        run: node scripts/prepared-tools.mjs --node
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
@@ -60,6 +62,8 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.delivery_sha }}
           persist-credentials: false
+      - name: Require prepared Node.js
+        run: node scripts/prepared-tools.mjs --node
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'

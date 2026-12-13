@@ -2,6 +2,24 @@
 
 Каждый цикл фиксирует наблюдаемое поведение, реальный red и целевой green. Это журнал разработки, а не замена тестов.
 
+## Подготовленные инструменты CI
+
+13-12-2026. RED: изолированный Windows-контейнер, Node.js 24.21.0, сеть отключена:
+новый тест preflight завершился ERR_MODULE_NOT_FOUND до появления реализации.
+GREEN: четыре проверки выбирают последнюю полную установку Node.js 24, учитывают
+Windows/Linux layout, отклоняют отсутствие SDK, несовпадение версии Chromium и
+неполный браузерный профиль. Установка инструментов из preflight не выполняется.
+Unix-тесты доставки, покрытие, audit и Firefox lint сохранены на Linux;
+Chromium E2E — следующий обязательный этап, его ошибка блокирует verify.
+
+Живой RED на head `d9670fb`: Windows job 150822601999 остановился до preflight
+с `bash: command not found`. Убрана принудительная оболочка Bash: стандартная
+оболочка GitHub Actions выбирает установленный PowerShell 7 на Windows и Bash
+на Linux. Команды шагов одинаковы для обеих платформ; Chromium E2E и итоговый
+verify остаются обязательными.
+GREEN статической проверки: actionlint всех трёх workflows и точный контракт
+кэша White прошли в изолированном контейнере на Red. Реальные E2E проверяет CI.
+
 ## Описание расширения для App Store
 
 12-12-2026. altool отклонил загрузку PostField: описание в `extension/_locales/ru/messages.json` занимало 114 символов при лимите App Store в 112 (ошибка 90862 «description field must be present … 112 or fewer characters»). RED: новый `tests/build/messages.test.mjs` — 1 failed, 1 passed (`expected 114 to be less than or equal to 112`). GREEN: описание сокращено до 95 символов, целевой файл 2/2.
