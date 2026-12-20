@@ -143,6 +143,12 @@ export function readAddress(group: AddressGroup): Address | null {
   return { country, city, street, house, ...(region ? { region } : {}) };
 }
 
+// Russia is the only enabled lookup country. An unrecognised country value must
+// not fall through to the missing-address or manual-postcode messages.
+export function isUnsupportedCountry(group: AddressGroup): boolean {
+  return !!group.fields.country && countryFrom(group.fields.country.value) !== 'ru';
+}
+
 export function writePostcode(field: AddressField, value: string): void {
   const prototype = Object.getPrototypeOf(field) as object;
   const setter = Object.getOwnPropertyDescriptor(prototype, 'value')?.set;

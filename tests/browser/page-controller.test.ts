@@ -438,4 +438,35 @@ describe('page controller', () => {
     expect(resolve).not.toHaveBeenCalled();
     controller.stop();
   });
+  it.each([
+    { code: 'KZ', name: 'Казахстан', postcode: '123456' },
+    { code: 'DE', name: 'Германия', postcode: '123456' },
+    { code: 'KZ', name: 'Казахстан', postcode: '' },
+  ])('reports an unsupported country for $code before preserving postcode "$postcode"', async ({ code, name, postcode }) => {
+    document.body.innerHTML = `<form><select autocomplete="country"><option value="${code}" selected>${name}</option></select>
+      <input autocomplete="address-level2" value="Тестоград"><input autocomplete="address-line1" value="Тестовая улица, д. 1 к. 2, кв. 3">
+      <input autocomplete="postal-code" value="${postcode}"></form>`;
+    const resolve = vi.fn(async () => exact);
+    const controller = new PageController(document, resolve);
+    try {
+      await controller.fill();
+      const ui = document.querySelector('[data-postfield-ui]');
+      expect(ui?.textContent).toContain('Сейчас поддерживается Россия');
+      expect(ui?.textContent).not.toContain('Сохранён ваш индекс');
+      expect(document.querySelector<HTMLInputElement>('[autocomplete="postal-code"]')?.value).toBe(postcode);
+      expect(resolve).not.toHaveBeenCalled();
+    } finally { controller.stop(); }
+  });
+  it('still preserves a manual postcode for a Russian country field', async () => {
+    document.body.innerHTML = `<form><select autocomplete="country"><option value="RU" selected>Россия</option></select>
+      <input autocomplete="address-level2" value="Москва"><input autocomplete="address-line1" value="Тверская улица, 13">
+      <input autocomplete="postal-code" value="999999"></form>`;
+    const resolve = vi.fn(async () => exact);
+    const controller = new PageController(document, resolve);
+    try {
+      await controller.fill();
+      expect(document.querySelector('[data-postfield-ui]')?.textContent).toContain('Сохранён ваш индекс');
+      expect(resolve).not.toHaveBeenCalled();
+    } finally { controller.stop(); }
+  });
 });
