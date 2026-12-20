@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PageController } from '../../src/browser/page-controller.js';
-import type { LookupResult } from '../../src/core/address.js';
+import type { Address, LookupResult } from '../../src/core/address.js';
 
 afterEach(() => { document.body.innerHTML = ''; vi.useRealTimers(); });
 const exact: LookupResult = { kind: 'confirmed', candidate: { country: 'ru', city: 'Москва', street: 'Тверская улица', house: '13',
@@ -438,28 +438,24 @@ describe('page controller', () => {
     expect(resolve).not.toHaveBeenCalled();
     controller.stop();
   });
-  it.each([
-    { code: 'KZ', name: 'Казахстан', postcode: '123456' },
-    { code: 'DE', name: 'Германия', postcode: '123456' },
-    { code: 'KZ', name: 'Казахстан', postcode: '' },
-  ])('reports an unsupported country for $code before preserving postcode "$postcode"', async ({ code, name, postcode }) => {
-    document.body.innerHTML = `<form><select autocomplete="country"><option value="${code}" selected>${name}</option></select>
-      <input autocomplete="address-level2" value="Тестоград"><input autocomplete="address-line1" value="Тестовая улица, д. 1 к. 2, кв. 3">
-      <input autocomplete="postal-code" value="${postcode}"></form>`;
-    const resolve = vi.fn(async () => exact);
+  it('fills a confirmed postcode for a supported international country', async () => {
+    document.body.innerHTML = `<form><select autocomplete="country"><option value="KZ" selected>Казахстан</option></select>
+      <input autocomplete="address-level2" value="Тестоград"><input autocomplete="address-line1" value="Тестовая улица, 1">
+      <input autocomplete="postal-code"></form>`;
+    const candidate = { country: 'kz' as const, city: 'Тестоград', street: 'Тестовая улица', house: '1',
+      postcode: '010000', confidence: 1, resultType: 'building', formatted: 'Тестоград, Тестовая улица, 1, 010000' };
+    const resolve = vi.fn(async (_address: Address) => ({ kind: 'confirmed' as const, candidate }));
     const controller = new PageController(document, resolve);
     try {
       await controller.fill();
-      const ui = document.querySelector('[data-postfield-ui]');
-      expect(ui?.textContent).toContain('Сейчас поддерживается Россия');
-      expect(ui?.textContent).not.toContain('Сохранён ваш индекс');
-      expect(document.querySelector<HTMLInputElement>('[autocomplete="postal-code"]')?.value).toBe(postcode);
-      expect(resolve).not.toHaveBeenCalled();
+      expect(resolve).toHaveBeenCalledOnce();
+      expect(resolve.mock.calls[0]?.[0]).toMatchObject({ country: 'kz', city: 'Тестоград' });
+      expect(document.querySelector<HTMLInputElement>('[autocomplete="postal-code"]')?.value).toBe('010000');
     } finally { controller.stop(); }
   });
-  it('still preserves a manual postcode for a Russian country field', async () => {
-    document.body.innerHTML = `<form><select autocomplete="country"><option value="RU" selected>Россия</option></select>
-      <input autocomplete="address-level2" value="Москва"><input autocomplete="address-line1" value="Тверская улица, 13">
+  it.each(['RU', 'DE'])('still preserves a manual postcode for a supported country field %s', async (country) => {
+    document.body.innerHTML = `<form><select autocomplete="country"><option value="${country}" selected>Страна</option></select>
+      <input autocomplete="address-level2" value="Тестоград"><input autocomplete="address-line1" value="Тестовая улица, 13">
       <input autocomplete="postal-code" value="999999"></form>`;
     const resolve = vi.fn(async () => exact);
     const controller = new PageController(document, resolve);
@@ -467,6 +463,14 @@ describe('page controller', () => {
       await controller.fill();
       expect(document.querySelector('[data-postfield-ui]')?.textContent).toContain('Сохранён ваш индекс');
       expect(resolve).not.toHaveBeenCalled();
+    } finally { controller.stop(); }
+  });
+  it('shows a generic unsupported message when the selected source cannot serve the country', async () => {
+    form();
+    const controller = new PageController(document, async () => ({ kind: 'unsupported' }));
+    try {
+      await controller.fill();
+      expect(document.querySelector('[data-postfield-ui]')?.textContent).toContain('Этот источник не поддерживает эту страну');
     } finally { controller.stop(); }
   });
 });

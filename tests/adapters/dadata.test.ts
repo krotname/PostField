@@ -29,3 +29,8 @@ it('does not issue a paid request without both credentials', async () => {
     .rejects.toMatchObject({ code: 'missing_key' });
   expect(fetcher).not.toHaveBeenCalled();
 });
+it('does not call the Russian-only Clean API for another country', async () => {
+  const fetcher = vi.fn();
+  expect(await new DaDataProvider(credentials, fetcher).resolve({ ...address, country: 'kz' })).toEqual([]);
+  expect(fetcher).not.toHaveBeenCalled();
+});

@@ -3,7 +3,7 @@
 <body class="options"><main>
   <div class="brand"><img src="icons/48.png" width="40" height="40" alt=""><span>PostField</span></div>
   <h1>Индекс по адресу в форме</h1>
-  <p id="welcome" class="lead">Для новой установки уже включены Photon и режим «Авто». Ключ не нужен. Поддерживаются адреса в России.</p>
+  <p id="welcome" class="lead">Для новой установки уже включены Photon и режим «Авто». Ключ не нужен. Работают адреса в России и других странах, доступных выбранному источнику.</p>
   <p class="notice">Для поиска город, улица, дом и при наличии регион отправляются выбранному источнику. Он также видит ваш IP-адрес. ФИО, квартира, телефон и URL страницы в запрос не включаются. Передачу адреса можно отключить ниже.</p>
   <form id="settings">
     <fieldset id="settings-fields" class="settings-fields" disabled>
@@ -42,12 +42,13 @@
   <p id="status" role="status" aria-live="polite"></p>
   <section aria-labelledby="favorites-heading"><h2 id="favorites-heading">Избранные адреса</h2>
     <p>Сохраните адрес и проверенный вами индекс вручную. При точном совпадении адреса PostField использует избранное до запроса к сервису. Список хранится только в этом браузере; запись не добавляется сама.</p>
-    <form id="favorite-form"><fieldset id="favorite-fields" disabled><legend>Добавить или обновить адрес в России</legend>
+    <form id="favorite-form"><fieldset id="favorite-fields" disabled><legend>Добавить или обновить адрес</legend>
+      <label for="favorite-country">Код страны (ISO, например RU или KZ)</label><input id="favorite-country" value="RU" maxlength="2" required autocomplete="off" spellcheck="false">
       <label for="favorite-region">Регион (если указан в форме)</label><input id="favorite-region" maxlength="180" autocomplete="off">
       <label for="favorite-city">Город / населённый пункт</label><input id="favorite-city" maxlength="180" required autocomplete="off">
       <label for="favorite-street">Улица</label><input id="favorite-street" maxlength="180" required autocomplete="off">
       <label for="favorite-house">Дом, корпус, строение</label><input id="favorite-house" maxlength="180" required autocomplete="off">
-      <label for="favorite-postcode">Индекс</label><input id="favorite-postcode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off">
+      <label for="favorite-postcode">Индекс</label><input id="favorite-postcode" maxlength="12" required autocomplete="off">
       <label class="check"><input id="favorite-confirm" type="checkbox"><span>Каждый раз подтверждать подстановку этого индекса</span></label>
       <button type="submit">Сохранить адрес</button>
     </fieldset></form>

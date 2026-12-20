@@ -64,4 +64,49 @@ describe('address fields', () => {
     expect(input.value).toBe('012345');
     expect(events).toEqual(['input', 'change']);
   });
+  it('reads an international country from its ISO code and localized name', () => {
+    const fields = '<input autocomplete="address-level2" value="Тестоград"><input autocomplete="address-line1" value="Тестовая улица, 1"><input autocomplete="postal-code">';
+    document.body.innerHTML = `<form><select autocomplete="country"><option value="KZ" selected>Казахстан</option></select>${fields}</form>`;
+    expect(readAddress(discoverAddressGroups(document)[0]!)).toMatchObject({ country: 'kz', city: 'Тестоград' });
+    document.body.innerHTML = `<form><label>Страна <input autocomplete="country-name" value="Казахстан"></label>${fields}</form>`;
+    expect(readAddress(discoverAddressGroups(document)[0]!)).toMatchObject({ country: 'kz' });
+  });
+  it.each(['1 Example Street', '221B Baker Street', '221B, Baker Street'])('extracts a leading house number from an international address line: %s', (line) => {
+    document.body.innerHTML = `<form><select autocomplete="country"><option value="GB" selected>Великобритания</option></select>
+      <input autocomplete="address-level2" value="Тестоград"><input autocomplete="address-line1" value="${line}">
+      <input autocomplete="postal-code" value="SW1A 1AA"></form>`;
+    expect(readAddress(discoverAddressGroups(document)[0]!)).toMatchObject({ country: 'gb', city: 'Тестоград',
+      street: line.replace(/^221B,\s*|^221B\s+|^1\s+/, ''), house: line.startsWith('221B') ? '221B' : '1' });
+  });
+  it('does not treat an ordinal street name as a house number', () => {
+    document.body.innerHTML = `<form><select autocomplete="country"><option value="US" selected>США</option></select>
+      <input autocomplete="address-level2" value="Тестоград"><input autocomplete="address-line1" value="2nd Avenue">
+      <input autocomplete="postal-code"></form>`;
+    expect(readAddress(discoverAddressGroups(document)[0]!)).toMatchObject({ country: 'us', street: '2nd Avenue', house: '' });
+  });
+  it.each([['123 Highway 101', 'Highway 101'], ['123 State Route 5', 'State Route 5']])(
+    'prefers the leading house number before a numbered road: %s', (line, street) => {
+      document.body.innerHTML = `<form><select autocomplete="country"><option value="US" selected>США</option></select>
+        <input autocomplete="address-level2" value="Тестоград"><input autocomplete="address-line1" value="${line}">
+        <input autocomplete="postal-code"></form>`;
+      expect(readAddress(discoverAddressGroups(document)[0]!)).toMatchObject({ country: 'us', street, house: '123' });
+    });
+  it('keeps a trailing German house number after the leading parser', () => {
+    document.body.innerHTML = `<form><select autocomplete="country"><option value="DE" selected>Германия</option></select>
+      <input autocomplete="address-level2" value="Берлин"><input autocomplete="address-line1" value="Unter den Linden 1">
+      <input autocomplete="postal-code"></form>`;
+    expect(readAddress(discoverAddressGroups(document)[0]!)).toMatchObject({ country: 'de', street: 'Unter den Linden', house: '1' });
+  });
+  it('keeps a numeric street name when the house number comes last', () => {
+    document.body.innerHTML = `<form><select autocomplete="country"><option value="KZ" selected>Казахстан</option></select>
+      <input autocomplete="address-level2" value="Алматы"><input autocomplete="address-line1" value="8 Марта, 10">
+      <input autocomplete="postal-code"></form>`;
+    expect(readAddress(discoverAddressGroups(document)[0]!)).toMatchObject({ country: 'kz', street: '8 Марта', house: '10' });
+  });
+  it('still reads a leading house number in France', () => {
+    document.body.innerHTML = `<form><select autocomplete="country"><option value="FR" selected>Франция</option></select>
+      <input autocomplete="address-level2" value="Париж"><input autocomplete="address-line1" value="10 Rue de Rivoli">
+      <input autocomplete="postal-code"></form>`;
+    expect(readAddress(discoverAddressGroups(document)[0]!)).toMatchObject({ country: 'fr', street: 'Rue de Rivoli', house: '10' });
+  });
 });

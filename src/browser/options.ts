@@ -39,10 +39,11 @@ async function refresh(): Promise<void> {
   for (const favorite of state.favorites ?? []) {
     const item = document.createElement('li');
     const text = document.createElement('p');
-    text.textContent = [favorite.address.region, favorite.address.city, favorite.address.street, favorite.address.house, favorite.postcode].filter(Boolean).join(', ')
+    text.textContent = [favorite.address.country.toUpperCase(), favorite.address.region, favorite.address.city, favorite.address.street, favorite.address.house, favorite.postcode].filter(Boolean).join(', ')
       + (favorite.confirm ? ' · С подтверждением' : ' · Без подтверждения');
     const edit = document.createElement('button'); edit.type = 'button'; edit.textContent = 'Изменить';
     edit.addEventListener('click', () => {
+      field<HTMLInputElement>('favorite-country').value = favorite.address.country.toUpperCase();
       for (const part of ['region', 'city', 'street', 'house'] as const) field<HTMLInputElement>(`favorite-${part}`).value = favorite.address[part] ?? '';
       field<HTMLInputElement>('favorite-postcode').value = favorite.postcode;
       field<HTMLInputElement>('favorite-confirm').checked = favorite.confirm;
@@ -82,7 +83,7 @@ field('delete-key').addEventListener('click', () => {
 field<HTMLFormElement>('favorite-form').addEventListener('submit', (event) => {
   event.preventDefault();
   field<HTMLFieldSetElement>('favorite-fields').disabled = true;
-  const address = { country: 'ru', region: field<HTMLInputElement>('favorite-region').value,
+  const address = { country: field<HTMLInputElement>('favorite-country').value.trim().toLowerCase(), region: field<HTMLInputElement>('favorite-region').value,
     city: field<HTMLInputElement>('favorite-city').value, street: field<HTMLInputElement>('favorite-street').value,
     house: field<HTMLInputElement>('favorite-house').value };
   void request({ type: 'FAVORITE_SAVE', favorite: { address, postcode: field<HTMLInputElement>('favorite-postcode').value,

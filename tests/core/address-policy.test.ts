@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addressKey, classifyCandidates, isCompleteAddress, normalizePostcode } from '../../src/core/address-policy.js';
+import { isCountryCode } from '../../src/core/address.js';
 import type { Address, AddressCandidate } from '../../src/core/address.js';
 
 const address: Address = { country: 'ru', city: 'Москва', street: 'Тверская улица', house: '13' };
@@ -94,5 +95,18 @@ describe('postcode decisions', () => {
   });
   it.each([['ru', '12345'], ['ca', 'D1A 0B1'], ['us', '1234'], ['de', '123456'], ['gb', 'ABC 123']] as const)(
     'rejects invalid formats: %s', (country, input) => expect(normalizePostcode(country, input)).toBeNull(),
+  );
+  it('recognises ISO 3166-1 alpha-2 country codes beyond the original five', () => {
+    expect(isCountryCode('kz')).toBe(true);
+    expect(isCountryCode('fr')).toBe(true);
+    expect(isCountryCode('zz')).toBe(false);
+  });
+  it.each([
+    ['kz', '010000', '010000'], ['fr', '75001', '75001'], ['nl', '1234 ab', '1234 AB'],
+  ] as const)('normalizes a postcode for another connected country: %s', (country, input, expected) => {
+    expect(normalizePostcode(country, input)).toBe(expected);
+  });
+  it.each([['kz', '1'], ['fr', '1234567890123456'], ['nl', '12$34']] as const)(
+    'rejects an implausible generic postcode: %s', (country, input) => expect(normalizePostcode(country, input)).toBeNull(),
   );
 });

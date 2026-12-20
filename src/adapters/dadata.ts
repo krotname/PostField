@@ -13,6 +13,7 @@ export function parseDaDataCredentials(value: string | null): { token: string; s
 export class DaDataProvider implements AddressProvider {
   constructor(private readonly credentials: CredentialStore, private readonly fetcher: typeof fetch = fetch) {}
   async resolve(address: Address, signal?: AbortSignal): Promise<readonly AddressCandidate[]> {
+    if (address.country !== 'ru') return [];
     let saved: string | null;
     try { saved = await this.credentials.read('dadata'); } catch { throw new ProviderError('storage'); }
     const { token, secret } = parseDaDataCredentials(saved);
