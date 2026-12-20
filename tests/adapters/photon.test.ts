@@ -12,8 +12,20 @@ it('uses supported default language, Russia filter and explicit components witho
   const url = new URL(String(fetcher.mock.calls[0]?.[0]));
   expect(url.searchParams.get('lang')).toBe('default');
   expect(url.searchParams.get('countrycode')).toBe('ru');
+  expect(url.searchParams.get('q')).toContain('Россия');
   expect(candidates[0]).not.toHaveProperty('confidence');
   expect(classifyCandidates(address, candidates)).toMatchObject({ kind: 'confirmed', candidate: { postcode: '123456' } });
+});
+it('queries an international address without the Russian country suffix', async () => {
+  const input = { country: 'kz' as const, city: 'Тестоград', street: 'Тестовая улица', house: '1' };
+  const fetcher = vi.fn(async (_url: URL | RequestInfo, _init?: RequestInit) => Response.json({ features: [feature({ countrycode: 'KZ', city: input.city,
+    street: input.street, housenumber: input.house, postcode: '010000' })] }));
+  const candidates = await new PhotonProvider(fetcher).resolve(input);
+  const url = new URL(String(fetcher.mock.calls[0]?.[0]));
+  expect(url.searchParams.get('countrycode')).toBe('kz');
+  expect(url.searchParams.get('q')).not.toContain('Россия');
+  expect(candidates[0]).toMatchObject({ country: 'kz', postcode: '010000' });
+  expect(classifyCandidates(input, candidates)).toMatchObject({ kind: 'confirmed', candidate: { postcode: '010000' } });
 });
 it('does not fill street-only answers, missing cities, other buildings or conflicting postcodes', async () => {
   for (const features of [[feature({ housenumber: undefined })], [feature({ city: undefined })],

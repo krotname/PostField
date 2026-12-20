@@ -26,7 +26,8 @@ export class PhotonProvider implements AddressProvider {
       signal?.throwIfAborted();
       this.nextRequest = Date.now() + 1000;
       const url = new URL('https://photon.komoot.io/api/');
-      url.search = new URLSearchParams({ q: [address.city, address.street, address.house, address.region, 'Россия'].filter(Boolean).join(', '),
+      url.search = new URLSearchParams({ q: [address.city, address.street, address.house, address.region,
+        address.country === 'ru' ? 'Россия' : ''].filter(Boolean).join(', '),
         countrycode: address.country, lang: 'default', limit: '10', dedupe: '0' }).toString();
       const body = await providerJson(this.fetcher, url, { method: 'GET', ...(signal ? { signal } : {}) }, (response) => {
         if (response.status !== 429) return;

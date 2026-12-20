@@ -29,3 +29,15 @@ it('never falls back to a paid provider on a public service failure', async () =
   expect(await lookup.execute(address)).toEqual({ kind: 'error', code: 'offline' });
   expect(paid.resolve).not.toHaveBeenCalled();
 });
+it('keeps DaData limited to Russia while public providers may serve other countries', async () => {
+  let stored: UserSettings = { consent: true, enabledOrigins: [], providerId: 'dadata' };
+  const dadata = vi.fn(async () => []);
+  const photon = vi.fn(async () => []);
+  const lookup = new ProviderLookup({ read: async () => stored, write: async () => {} },
+    { photon: { resolve: photon }, geoapify: { resolve: vi.fn(async () => []) }, dadata: { resolve: dadata } });
+  expect(await lookup.execute({ ...address, country: 'kz' })).toEqual({ kind: 'unsupported' });
+  expect(dadata).not.toHaveBeenCalled();
+  stored = { ...stored, providerId: 'photon' };
+  expect(await lookup.execute({ ...address, country: 'kz' })).toEqual({ kind: 'not_found' });
+  expect(photon).toHaveBeenCalledOnce();
+});

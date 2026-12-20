@@ -27,6 +27,13 @@ it('offers optional confirmation and never reuses an adjacent house or another r
   await lookup.execute({ ...address, region: 'Другая область' });
   expect(remote.execute).toHaveBeenCalledTimes(2);
 });
+it('remembers an explicitly saved international address without calling HTTP', async () => {
+  const { favorites, lookup, remote } = setup();
+  const international = { country: 'kz' as const, city: 'Тестоград', street: 'Тестовая улица', house: '7' };
+  await favorites.write([{ address: international, postcode: '010000', confirm: false }]);
+  expect(await lookup.execute(international)).toMatchObject({ kind: 'confirmed', candidate: { postcode: '010000', resultType: 'favorite' } });
+  expect(remote.execute).not.toHaveBeenCalled();
+});
 
 it('reads updates and deletion immediately, without a stale favorite cache', async () => {
   const { favorites, lookup, remote } = setup();

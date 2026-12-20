@@ -31,7 +31,7 @@ export function startManualMapping(document: Document, ready: (group: AddressGro
   let step = 0;
   let closed = false;
   function update(): void {
-    instruction.textContent = `Россия: нажмите поле ${names[step]}. Значения полей не меняются.`;
+    instruction.textContent = `Нажмите поле ${names[step]}. Значения полей не меняются.`;
     skip.hidden = step !== 2;
   }
   function close(): void {

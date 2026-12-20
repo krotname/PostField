@@ -64,4 +64,24 @@ describe('address fields', () => {
     expect(input.value).toBe('012345');
     expect(events).toEqual(['input', 'change']);
   });
+  it('reads an international country from its ISO code and localized name', () => {
+    const fields = '<input autocomplete="address-level2" value="Тестоград"><input autocomplete="address-line1" value="Тестовая улица, 1"><input autocomplete="postal-code">';
+    document.body.innerHTML = `<form><select autocomplete="country"><option value="KZ" selected>Казахстан</option></select>${fields}</form>`;
+    expect(readAddress(discoverAddressGroups(document)[0]!)).toMatchObject({ country: 'kz', city: 'Тестоград' });
+    document.body.innerHTML = `<form><label>Страна <input autocomplete="country-name" value="Казахстан"></label>${fields}</form>`;
+    expect(readAddress(discoverAddressGroups(document)[0]!)).toMatchObject({ country: 'kz' });
+  });
+  it.each(['1 Example Street', '221B Baker Street', '221B, Baker Street'])('extracts a leading house number from an international address line: %s', (line) => {
+    document.body.innerHTML = `<form><select autocomplete="country"><option value="GB" selected>Великобритания</option></select>
+      <input autocomplete="address-level2" value="Тестоград"><input autocomplete="address-line1" value="${line}">
+      <input autocomplete="postal-code" value="SW1A 1AA"></form>`;
+    expect(readAddress(discoverAddressGroups(document)[0]!)).toMatchObject({ country: 'gb', city: 'Тестоград',
+      street: line.replace(/^221B,\s*|^221B\s+|^1\s+/, ''), house: line.startsWith('221B') ? '221B' : '1' });
+  });
+  it('does not treat an ordinal street name as a house number', () => {
+    document.body.innerHTML = `<form><select autocomplete="country"><option value="US" selected>США</option></select>
+      <input autocomplete="address-level2" value="Тестоград"><input autocomplete="address-line1" value="2nd Avenue">
+      <input autocomplete="postal-code"></form>`;
+    expect(readAddress(discoverAddressGroups(document)[0]!)).toMatchObject({ country: 'us', street: '2nd Avenue', house: '' });
+  });
 });

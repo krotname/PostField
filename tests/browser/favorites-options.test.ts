@@ -18,12 +18,15 @@ it('saves a favorite with optional confirmation and offers edit and delete contr
   for (const [key, value] of Object.entries({ city: 'Тестоград', street: 'Тестовая', house: '7', postcode: '123456' })) {
     document.querySelector<HTMLInputElement>(`#favorite-${key}`)!.value = value;
   }
+  document.querySelector<HTMLInputElement>('#favorite-country')!.value = 'KZ';
+  document.querySelector<HTMLInputElement>('#favorite-postcode')!.value = '010000';
   document.querySelector<HTMLInputElement>('#favorite-confirm')!.checked = true;
   document.querySelector('#favorite-form')!.dispatchEvent(new Event('submit', { cancelable: true }));
-  await vi.waitFor(() => expect(document.querySelector('#favorites')!.textContent).toContain('123456'));
+  await vi.waitFor(() => expect(document.querySelector('#favorites')!.textContent).toContain('010000'));
   expect(sendMessage).toHaveBeenCalledWith(expect.objectContaining({ type: 'FAVORITE_SAVE', favorite: expect.objectContaining({ confirm: true }) }));
   const edit = document.querySelectorAll<HTMLButtonElement>('#favorites button')[0]!;
   edit.click(); expect(document.querySelector<HTMLInputElement>('#favorite-city')!.value).toBe('Тестоград');
+  expect(document.querySelector<HTMLInputElement>('#favorite-country')!.value).toBe('KZ');
   document.querySelectorAll<HTMLButtonElement>('#favorites button')[1]!.click();
   await vi.waitFor(() => expect(document.querySelector('#favorites')!.textContent).toContain('пока нет'));
 });

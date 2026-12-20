@@ -23,9 +23,16 @@ describe('lookup orchestration', () => {
     await lookup.execute(address);
     expect(resolve).toHaveBeenCalledTimes(2);
   });
-  it('gates international countries until benchmark approval', async () => {
+  it('uses the connected provider for international addresses by default', async () => {
+    const international = { country: 'de' as const, city: 'Berlin', street: 'Teststraße', house: '1' };
+    const result: AddressCandidate = { ...international, postcode: '10115', confidence: 1, resultType: 'building', formatted: 'Berlin, Teststraße 1, 10115' };
+    const resolve = vi.fn<AddressProvider['resolve']>().mockResolvedValue([result]);
+    expect(await new LookupPostcode({ resolve }).execute(international)).toEqual({ kind: 'confirmed', candidate: result });
+    expect(resolve).toHaveBeenCalledOnce();
+  });
+  it('still honors an explicitly limited country list', async () => {
     const resolve = vi.fn<AddressProvider['resolve']>();
-    expect(await new LookupPostcode({ resolve }).execute({ ...address, country: 'de' })).toEqual({ kind: 'unsupported' });
+    expect(await new LookupPostcode({ resolve }, ['ru']).execute({ ...address, country: 'de' })).toEqual({ kind: 'unsupported' });
     expect(resolve).not.toHaveBeenCalled();
   });
   it('does not query an incomplete address', async () => {

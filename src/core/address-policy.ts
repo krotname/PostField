@@ -48,6 +48,14 @@ export function normalizePostcode(country: CountryCode, value: string): string |
       return /^(?:GIR0AA|(?:[A-PR-UWYZ]\d\d?|[A-PR-UWYZ][A-HK-Y]\d\d?|[A-PR-UWYZ]\d[A-HJKPSTUW]|[A-PR-UWYZ][A-HK-Y]\d[ABEHMNPRVWXY])\d[ABD-HJLNP-UW-Z]{2})$/u.test(compact)
         ? `${compact.slice(0, -3)} ${compact.slice(-3)}` : null;
     }
+    case 'kz': return /^\d{6}$/u.test(code) ? code : null;
+    default: {
+      // Other connected geocoders use their own national formats. Accept a
+      // conservative postal token instead of pretending there is one standard.
+      const compact = code.replace(/\s+/gu, ' ');
+      if (compact.length < 2 || compact.length > 12) return null;
+      return /^[\p{L}\p{N}][\p{L}\p{N} -]*[\p{L}\p{N}]$/u.test(compact) ? compact : null;
+    }
   }
 }
 

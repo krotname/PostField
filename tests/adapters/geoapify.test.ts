@@ -94,6 +94,15 @@ describe('Geoapify HTTP contract', () => {
     expect((await new GeoapifyProvider(credentials, fetcher).resolve({ ...address, region: 'Свердловская область' }))[0])
       .toMatchObject({ region: 'Свердловская область' });
   });
+  it('uses the explicit international country filter and confirms its building', async () => {
+    const input = { country: 'kz' as const, city: 'Тестоград', street: 'Тестовая улица', house: '1' };
+    const response = { ...raw, country_code: 'kz', city: input.city, street: input.street, housenumber: '1', postcode: '010000' };
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ results: [response] })));
+    const result = await new LookupPostcode(new GeoapifyProvider(credentials, fetcher)).execute(input);
+    const url = new URL(String(fetcher.mock.calls[0]?.[0]));
+    expect(url.searchParams.get('filter')).toBe('countrycode:kz');
+    expect(result).toMatchObject({ kind: 'confirmed', candidate: { country: 'kz', postcode: '010000' } });
+  });
   it('does not request the provider without a saved key', async () => {
     const fetcher = vi.fn<typeof fetch>();
     await expect(new GeoapifyProvider({ ...credentials, read: async () => null }, fetcher).resolve(address)).rejects.toEqual(new ProviderError('missing_key'));

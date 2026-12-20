@@ -1,4 +1,5 @@
 import type { Address, LookupErrorCode, LookupResult, CountryCode } from '../core/address.js';
+import { COUNTRY_CODES } from '../core/address.js';
 import { addressKey, classifyCandidates, isCompleteAddress } from '../core/address-policy.js';
 import type { AddressProvider } from './ports.js';
 
@@ -14,7 +15,7 @@ export class LookupPostcode {
   private readonly pending = new Map<string, Promise<LookupResult>>();
   private generation = 0;
 
-  constructor(private readonly provider: AddressProvider, private readonly enabledCountries: readonly CountryCode[] = ['ru'],
+  constructor(private readonly provider: AddressProvider, private readonly enabledCountries: readonly CountryCode[] = COUNTRY_CODES,
     private readonly now: () => number = Date.now) {}
 
   async execute(address: Address, signal?: AbortSignal): Promise<LookupResult> {

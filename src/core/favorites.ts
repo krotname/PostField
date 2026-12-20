@@ -11,7 +11,7 @@ export interface FavoriteAddress {
 export function parseFavorite(value: unknown): FavoriteAddress | null {
   if (!value || typeof value !== 'object') return null;
   const record = value as Record<string, unknown>;
-  if (!isAddress(record.address) || record.address.country !== 'ru' || !isCompleteAddress(record.address)
+  if (!isAddress(record.address) || !isCompleteAddress(record.address)
     || typeof record.postcode !== 'string' || typeof record.confirm !== 'boolean') return null;
   const postcode = normalizePostcode(record.address.country, record.postcode);
   if (!postcode) return null;

@@ -1,4 +1,4 @@
-import { discoverAddressGroups, isUnsupportedCountry, readAddress, writePostcode } from '../adapters/forms.js';
+import { discoverAddressGroups, readAddress, writePostcode } from '../adapters/forms.js';
 import type { AddressField, AddressGroup } from '../adapters/forms.js';
 import { FormSession } from '../application/form-session.js';
 import type { FormResult } from '../application/form-session.js';
@@ -16,7 +16,7 @@ function clearStatus(ui: HTMLElement): void {
 }
 const labels: Record<string, string> = {
   confirmed: 'Индекс заполнен', not_found: 'Индекс для этого дома не найден', incomplete: 'Укажите город, улицу и дом',
-  unsupported: 'Сейчас поддерживается Россия', preserved: 'Сохранён ваш индекс', ambiguous: 'Уточните адрес и выберите результат',
+  unsupported: 'Этот источник не поддерживает эту страну', preserved: 'Сохранён ваш индекс', ambiguous: 'Уточните адрес и выберите результат',
   missing_key: 'Добавьте ключи выбранного источника в настройках', unauthorized: 'Источник отклонил ключ. Проверьте настройки',
   balance: 'DaData: проверьте баланс и подтверждение почты в личном кабинете', quota: 'Источник ограничил запросы. Повторите позже',
   timeout: 'Источник не ответил вовремя', offline: 'Нет связи с выбранным источником', invalid_response: 'Ответ источника не распознан',
@@ -184,7 +184,7 @@ export class PageController {
     try {
       const result = await binding.session.lookup();
       if (this.stopped || result.kind === 'stale') return;
-      this.render(binding, isUnsupportedCountry(binding.group) ? { kind: 'unsupported' } : result);
+      this.render(binding, result);
     } finally {
       if (binding.automaticRequest === request) delete binding.automaticRequest;
     }
