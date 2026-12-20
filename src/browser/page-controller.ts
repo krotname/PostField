@@ -1,4 +1,4 @@
-import { discoverAddressGroups, readAddress, writePostcode } from '../adapters/forms.js';
+import { discoverAddressGroups, isUnsupportedCountry, readAddress, writePostcode } from '../adapters/forms.js';
 import type { AddressField, AddressGroup } from '../adapters/forms.js';
 import { FormSession } from '../application/form-session.js';
 import type { FormResult } from '../application/form-session.js';
@@ -184,7 +184,7 @@ export class PageController {
     try {
       const result = await binding.session.lookup();
       if (this.stopped || result.kind === 'stale') return;
-      this.render(binding, result);
+      this.render(binding, isUnsupportedCountry(binding.group) ? { kind: 'unsupported' } : result);
     } finally {
       if (binding.automaticRequest === request) delete binding.automaticRequest;
     }
