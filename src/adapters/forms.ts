@@ -155,11 +155,16 @@ export function readAddress(group: AddressGroup): Address | null {
   let house = value('house');
   if (!house && street) {
     const withoutApartment = street.split(/(?:,?\s+(?:кв\.?|квартира|apt\.?|apartment|flat)\s*)/iu)[0] ?? '';
-    const match = /^(.*?)(?:,\s*|\s+)(?:д(?:ом)?\.?\s*)?(\d+[\p{L}\d/\-]*(?:\s*(?:к\.?|корпус|с\.?|стр\.?|строение)\s*[\p{L}\d/\-]+)*)\s*$/iu.exec(withoutApartment);
-    if (match?.[1] && match[2]) { street = match[1].trim().replace(/,$/u, ''); house = match[2].trim(); }
-    if (!house && country !== 'ru' && !/^\d+(?:st|nd|rd|th)\s/iu.test(withoutApartment)) {
+    // English-language and many other countries put the house number first.
+    // Prefer it before the trailing-number pattern, otherwise `123 Highway 101`
+    // would use 101 as the house number. The ordinal guard keeps `2nd Avenue`.
+    if (country !== 'ru' && !/^\d+(?:st|nd|rd|th)\s/iu.test(withoutApartment)) {
       const leading = /^(\d[\p{L}\d/\-]*)(?:\s*,\s*|\s+)(.+)$/u.exec(withoutApartment);
       if (leading?.[1] && leading[2]) { house = leading[1].trim(); street = leading[2].trim(); }
+    }
+    if (!house) {
+      const match = /^(.*?)(?:,\s*|\s+)(?:д(?:ом)?\.?\s*)?(\d+[\p{L}\d/\-]*(?:\s*(?:к\.?|корпус|с\.?|стр\.?|строение)\s*[\p{L}\d/\-]+)*)\s*$/iu.exec(withoutApartment);
+      if (match?.[1] && match[2]) { street = match[1].trim().replace(/,$/u, ''); house = match[2].trim(); }
     }
     if (!city && street.includes(',')) {
       const parts = street.split(',').map((part) => part.trim());

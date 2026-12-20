@@ -84,4 +84,17 @@ describe('address fields', () => {
       <input autocomplete="postal-code"></form>`;
     expect(readAddress(discoverAddressGroups(document)[0]!)).toMatchObject({ country: 'us', street: '2nd Avenue', house: '' });
   });
+  it.each([['123 Highway 101', 'Highway 101'], ['123 State Route 5', 'State Route 5']])(
+    'prefers the leading house number before a numbered road: %s', (line, street) => {
+      document.body.innerHTML = `<form><select autocomplete="country"><option value="US" selected>США</option></select>
+        <input autocomplete="address-level2" value="Тестоград"><input autocomplete="address-line1" value="${line}">
+        <input autocomplete="postal-code"></form>`;
+      expect(readAddress(discoverAddressGroups(document)[0]!)).toMatchObject({ country: 'us', street, house: '123' });
+    });
+  it('keeps a trailing German house number after the leading parser', () => {
+    document.body.innerHTML = `<form><select autocomplete="country"><option value="DE" selected>Германия</option></select>
+      <input autocomplete="address-level2" value="Берлин"><input autocomplete="address-line1" value="Unter den Linden 1">
+      <input autocomplete="postal-code"></form>`;
+    expect(readAddress(discoverAddressGroups(document)[0]!)).toMatchObject({ country: 'de', street: 'Unter den Linden', house: '1' });
+  });
 });
