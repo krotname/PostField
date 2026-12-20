@@ -146,6 +146,8 @@ function countryFrom(value: string): CountryCode | null {
   return countries[raw] ?? countries[key] ?? countryNames().get(key) ?? null;
 }
 
+const leadingHouseCountries = new Set<CountryCode>(['us', 'ca', 'gb', 'au', 'nz', 'ie', 'fr', 'sg', 'hk', 'my', 'in', 'za', 'mt', 'th', 'ph', 'vn', 'cn', 'tw', 'jp', 'kr']);
+
 export function readAddress(group: AddressGroup): Address | null {
   const value = (role: Exclude<Role, 'postcode'>): string => group.fields[role]?.value.trim().slice(0, 180) ?? '';
   const country = group.fields.country ? countryFrom(value('country')) : 'ru';
@@ -155,17 +157,18 @@ export function readAddress(group: AddressGroup): Address | null {
   let house = value('house');
   if (!house && street) {
     const withoutApartment = street.split(/(?:,?\s+(?:кв\.?|квартира|apt\.?|apartment|flat)\s*)/iu)[0] ?? '';
-    // English-language and many other countries put the house number first.
-    // Prefer it before the trailing-number pattern, otherwise `123 Highway 101`
-    // would use 101 as the house number. The ordinal guard keeps `2nd Avenue`.
-    if (country !== 'ru' && !/^\d+(?:st|nd|rd|th)\s/iu.test(withoutApartment)) {
-      const leading = /^(\d[\p{L}\d/\-]*)(?:\s*,\s*|\s+)(.+)$/u.exec(withoutApartment);
-      if (leading?.[1] && leading[2]) { house = leading[1].trim(); street = leading[2].trim(); }
-    }
-    if (!house) {
-      const match = /^(.*?)(?:,\s*|\s+)(?:д(?:ом)?\.?\s*)?(\d+[\p{L}\d/\-]*(?:\s*(?:к\.?|корпус|с\.?|стр\.?|строение)\s*[\p{L}\d/\-]+)*)\s*$/iu.exec(withoutApartment);
-      if (match?.[1] && match[2]) { street = match[1].trim().replace(/,$/u, ''); house = match[2].trim(); }
-    }
+    // These countries commonly put the house number first ("10 Downing Street").
+    // Others keep the trailing convention ("8 Марта, 10"); they fall back to a
+    // leading number only when the trailing pattern finds none. The ordinal guard
+    // keeps street names such as `2nd Avenue` from becoming a house.
+    const leadingMatch = country !== 'ru' && !/^\d+(?:st|nd|rd|th)\s/iu.test(withoutApartment)
+      ? /^(\d[\p{L}\d/\-]*)(?:\s*,\s*|\s+)(.+)$/u.exec(withoutApartment) : null;
+    const trailingMatch = /^(.*?)(?:,\s*|\s+)(?:д(?:ом)?\.?\s*)?(\d+[\p{L}\d/\-]*(?:\s*(?:к\.?|корпус|с\.?|стр\.?|строение)\s*[\p{L}\d/\-]+)*)\s*$/iu.exec(withoutApartment);
+    const leading = leadingMatch?.[1] && leadingMatch[2] ? { house: leadingMatch[1].trim(), street: leadingMatch[2].trim() } : null;
+    const trailing = trailingMatch?.[1] && trailingMatch[2]
+      ? { house: trailingMatch[2].trim(), street: trailingMatch[1].trim().replace(/,$/u, '') } : null;
+    const found = leadingHouseCountries.has(country) ? leading ?? trailing : trailing ?? leading;
+    if (found) { street = found.street; house = found.house; }
     if (!city && street.includes(',')) {
       const parts = street.split(',').map((part) => part.trim());
       if (parts.length === 2 && parts[0] && parts[1]) { city = parts[0].replace(/^г(?:ород)?\.?\s+/iu, ''); street = parts[1]; }

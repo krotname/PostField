@@ -97,4 +97,16 @@ describe('address fields', () => {
       <input autocomplete="postal-code"></form>`;
     expect(readAddress(discoverAddressGroups(document)[0]!)).toMatchObject({ country: 'de', street: 'Unter den Linden', house: '1' });
   });
+  it('keeps a numeric street name when the house number comes last', () => {
+    document.body.innerHTML = `<form><select autocomplete="country"><option value="KZ" selected>Казахстан</option></select>
+      <input autocomplete="address-level2" value="Алматы"><input autocomplete="address-line1" value="8 Марта, 10">
+      <input autocomplete="postal-code"></form>`;
+    expect(readAddress(discoverAddressGroups(document)[0]!)).toMatchObject({ country: 'kz', street: '8 Марта', house: '10' });
+  });
+  it('still reads a leading house number in France', () => {
+    document.body.innerHTML = `<form><select autocomplete="country"><option value="FR" selected>Франция</option></select>
+      <input autocomplete="address-level2" value="Париж"><input autocomplete="address-line1" value="10 Rue de Rivoli">
+      <input autocomplete="postal-code"></form>`;
+    expect(readAddress(discoverAddressGroups(document)[0]!)).toMatchObject({ country: 'fr', street: 'Rue de Rivoli', house: '10' });
+  });
 });
